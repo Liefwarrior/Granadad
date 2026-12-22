@@ -168,6 +168,7 @@ jobs:
           rm -f out/windows/Granadad/*.console.exe
           ls -l out/windows/Granadad
           test -f out/windows/Granadad/Granadad.pck && test -f out/windows/Granadad/granadad_sim.dll
+          bash scripts/ci/check-pack.sh out/windows/Granadad/Granadad.pck
           cp docs/release/READ-ME-FIRST.txt out/windows/Granadad/
           (cd out/windows && zip -qr ../give/Granadad-windows.zip Granadad)
 
@@ -188,7 +189,7 @@ jobs:
         with:
           name: Granadad-${{ needs.ready.outputs.version }}
           path: game/out/give/*
-          retention-days: 3
+          retention-days: 1
           compression-level: 0
           if-no-files-found: error
 
@@ -274,3 +275,18 @@ jobs:
           (cd game && bash scripts/ci/notes.sh "$from" "$COMMIT") > notes.md
           gh release create "$VERSION" give/Granadad-windows.zip give/Granadad-android.apk \
             --target "$GITHUB_SHA" --title "Build $VERSION" --notes-file notes.md --prerelease
+
+  tidy:      # anybody who's signed in can get at what the jobs hand each other, so it goes the minute they're done with it
+    needs: [sim, game, windows, phone, release]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[] | select(.name != "phone-shots") | .id' |
+            while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"; done
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '"left: " + ([.artifacts[].name] | join(", "))'
