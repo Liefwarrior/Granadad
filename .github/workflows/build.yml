@@ -1,0 +1,276 @@
+# Builds Granadad and puts it on this repo's Releases page: a zip for Windows and an apk for Android.
+#
+# The game's code isn't here. When something's merged over there, it writes which commit to build into build.txt
+# and pushes it, and that's what starts this. A build goes up as a pre-release, so nobody's phone hears about it.
+# share.yml turns one into the release everybody gets. The same thing on the branch called try builds the lot and
+# releases nothing.
+#
+# This page and its logs are public. So the bought art is never cached or left lying about: it's only ever built in.
+name: Build the game
+
+on:
+  push:
+    branches: [main, try]
+    paths: ["build.txt"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  GODOT: 4.8-stable
+  GODOT_FOLDER: 4.8.stable      # what Godot calls it on disk
+
+jobs:
+  ready:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      keys: ${{ steps.look.outputs.keys }}
+      version: ${{ steps.look.outputs.version }}
+      code: ${{ steps.look.outputs.code }}
+      commit: ${{ steps.look.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: look
+        env:
+          GAME: ${{ secrets.GAME_KEY }}
+          ART: ${{ secrets.ART_KEY }}
+          STORE: ${{ secrets.ANDROID_KEYSTORE }}
+          WORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$GAME" ] && [ -n "$ART" ] && [ -n "$STORE" ] && [ -n "$WORD" ]; then echo "keys=yes" >> "$GITHUB_OUTPUT"
+          else echo "keys=no" >> "$GITHUB_OUTPUT"; echo "::warning::No build: the keys aren't in yet. Run scripts/release-keys.ps1 in the game's own repo once, then run this again."; fi
+          commit=$(awk '/^commit /{print $2}' build.txt)
+          if ! grep -qE '^[0-9a-f]{40}$' <<< "$commit"; then echo "::error::build.txt doesn't say which commit to build."; exit 1; fi
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          # The version's the day and the run's number, so it's always going up and you can read it. Phones go by
+          # the code, which has to go up as well: it's the minutes since 1970, and it's good till the year 5960.
+          echo "version=$(TZ=America/New_York date +%Y.%-m.%-d).${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          echo "code=$(( $(date +%s) / 60 ))" >> "$GITHUB_OUTPUT"
+
+  sim:
+    needs: ready
+    if: needs.ready.outputs.keys == 'yes'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults: {run: {working-directory: game}}
+    strategy:
+      matrix:
+        for: [phone, linux]      # linux is only so the build can be started and asked if it's all there
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Liefwarrior/FlameOfMercolas
+          ref: ${{ needs.ready.outputs.commit }}
+          ssh-key: ${{ secrets.GAME_KEY }}
+          persist-credentials: false
+          path: game
+          sparse-checkout: |
+            native
+            content
+            scripts
+      - name: Get Godot
+        run: bash scripts/ci/get-godot.sh editor
+      - name: Build the sim
+        run: |
+          mkdir -p out/api && (cd out/api && "$GODOT_BIN" --headless --dump-gdextension-interface)
+          how=()
+          if [ "${{ matrix.for }}" = phone ]; then
+            how+=("-DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake"
+                  -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-29 -DANDROID_STL=c++_static
+                  "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 -s")      # newer phones have 16 KB pages
+          else
+            how+=(-DCMAKE_C_COMPILER=clang-18 -DCMAKE_CXX_COMPILER=clang++-18 "-DCMAKE_SHARED_LINKER_FLAGS=-static-libstdc++ -static-libgcc -s")
+          fi
+          cmake -S native -B out/sim -G Ninja -DCMAKE_BUILD_TYPE=Release -DGRANADAD_BUILD_CLIENT=OFF -DGRANADAD_BUILD_TESTS=OFF \
+            -DGRANADAD_WERROR=OFF -DGRANADAD_BUILD_GODOT=ON "-DGRANADAD_GODOT_HEADER_DIR=$PWD/out/api" "${how[@]}"
+          cmake --build out/sim --target granadad-godot
+          mkdir -p out/lib && cp "$(find out/sim -name 'granadad_sim.so' | head -1)" out/lib/granadad_sim.${{ matrix.for }}.so
+          file out/lib/*; ls -l out/lib
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sim-${{ matrix.for }}
+          path: game/out/lib/*
+          retention-days: 1
+          if-no-files-found: error
+
+  game:
+    needs: [ready, sim]
+    if: needs.ready.outputs.keys == 'yes'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    defaults: {run: {working-directory: game}}
+    env:
+      VERSION: ${{ needs.ready.outputs.version }}
+      CODE: ${{ needs.ready.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Liefwarrior/FlameOfMercolas
+          ref: ${{ needs.ready.outputs.commit }}
+          ssh-key: ${{ secrets.GAME_KEY }}
+          persist-credentials: false
+          path: game
+          sparse-checkout: |
+            godot
+            content
+            scripts
+            docs/release
+      - id: art
+        run: echo "at=$(git ls-tree HEAD godot/licensed | awk '{print $3}')" >> "$GITHUB_OUTPUT"
+      - name: Get the art
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Liefwarrior/FlameOfMercolas-art
+          ref: ${{ steps.art.outputs.at }}
+          ssh-key: ${{ secrets.ART_KEY }}
+          path: game/godot/licensed
+          lfs: true
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: sim-*
+          path: game/out/lib
+          merge-multiple: true
+      - name: Keep Godot's own templates between runs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.local/share/godot/export_templates
+          key: godot-templates-${{ env.GODOT }}-1
+      - name: Get Godot
+        run: bash scripts/ci/get-godot.sh editor templates
+
+      - name: Lay it out
+        run: |
+          python3 godot/tools/stage_build.py out/stage --version "$VERSION" --code "$CODE" --phone \
+            --so out/lib/granadad_sim.phone.so --linux-so out/lib/granadad_sim.linux.so
+          "$GODOT_BIN" --headless --path out/stage --import 2>&1 | tee out/import.log | tail -5
+          ! grep -E "SCRIPT ERROR|Parse Error" out/import.log
+
+      - name: Pack it, and see if it starts
+        run: |
+          mkdir -p out/linux && "$GODOT_BIN" --headless --path out/stage --export-release Linux "$PWD/out/linux/Granadad.x86_64"
+          ./out/linux/Granadad.x86_64 --headless -- --check-build
+          ./out/linux/Granadad.x86_64 --headless --quit-after 600 > out/run.log 2>&1 || (tail -40 out/run.log; exit 1)
+          ./out/linux/Granadad.x86_64 --headless --quit-after 600 -- --scene=res://licensed/scenes/hardtack_oven.json >> out/run.log 2>&1 || (tail -40 out/run.log; exit 1)
+          grep -E "^(crowd|house|sound|walk):" out/run.log
+          if grep -nE "SCRIPT ERROR|hasn't the ward in it" out/run.log; then exit 1; fi
+          grep -qE "^crowd: [0-9]+ of the ward's" out/run.log
+
+      - name: Windows
+        run: |
+          mkdir -p out/windows/Granadad out/give && "$GODOT_BIN" --headless --path out/stage --export-release "Windows Desktop" "$PWD/out/windows/Granadad/Granadad.exe"
+          rm -f out/windows/Granadad/*.console.exe
+          ls -l out/windows/Granadad
+          test -f out/windows/Granadad/Granadad.pck && test -f out/windows/Granadad/granadad_sim.dll
+          cp docs/release/READ-ME-FIRST.txt out/windows/Granadad/
+          (cd out/windows && zip -qr ../give/Granadad-windows.zip Granadad)
+
+      - name: Android
+        env:
+          STORE: ${{ secrets.ANDROID_KEYSTORE }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: granadad
+        run: |
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/granadad.keystore"
+          trap 'rm -f "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"' EXIT
+          printf %s "$STORE" | base64 -d > "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"
+          "$GODOT_BIN" --headless --path out/stage --export-release Android "$PWD/out/give/Granadad-android.apk"
+          bash scripts/ci/check-apk.sh out/give/Granadad-android.apk "$VERSION" "$CODE"
+
+      - run: ls -l out/give
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Granadad-${{ needs.ready.outputs.version }}
+          path: game/out/give/*
+          retention-days: 3
+          compression-level: 0
+          if-no-files-found: error
+
+  windows:      # the zip's made on Linux, so it's started on a real one before anybody's handed it
+    needs: [ready, game]
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Granadad-${{ needs.ready.outputs.version }}
+          path: give
+      - name: Unzip it and see if it starts
+        shell: bash
+        run: |
+          /c/Windows/System32/tar.exe -xf give/Granadad-windows.zip && cd Granadad && ls -l      # no unzip on there, and Windows has its own
+          ./Granadad.exe --headless -- --check-build > ../said.txt 2>&1 || (cat ../said.txt; exit 1)
+          cat ../said.txt && grep -q "build: ok" ../said.txt
+
+  phone:      # put the real apk on an Android emulator and see if it comes up. It's slow, so a release doesn't wait for it: look for the tick
+    needs: [ready, game]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Liefwarrior/FlameOfMercolas
+          ref: ${{ needs.ready.outputs.commit }}
+          ssh-key: ${{ secrets.GAME_KEY }}
+          persist-credentials: false
+          path: game
+          sparse-checkout: |
+            scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Granadad-${{ needs.ready.outputs.version }}
+          path: give
+      - name: Let the emulator use the machine's own virtualisation
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: bash game/scripts/ci/try-apk.sh give/Granadad-android.apk
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: phone-shots
+          path: game/out/shots
+          retention-days: 3
+
+  release:
+    needs: [ready, game, windows]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.ready.outputs.version }}
+      COMMIT: ${{ needs.ready.outputs.commit }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1      # for what's new: the first line of every commit since the last build
+        with:
+          repository: Liefwarrior/FlameOfMercolas
+          ref: ${{ needs.ready.outputs.commit }}
+          ssh-key: ${{ secrets.GAME_KEY }}
+          persist-credentials: false
+          path: game
+          sparse-checkout: scripts
+          filter: blob:none
+          fetch-depth: 0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Granadad-${{ needs.ready.outputs.version }}
+          path: give
+      - name: Put it on the Releases page
+        run: |
+          last=$(gh release list --limit 1 --json tagName --jq '.[0].tagName // empty')
+          from=$([ -z "$last" ] || git show "$last:build.txt" | awk '/^commit /{print $2}')
+          (cd game && bash scripts/ci/notes.sh "$from" "$COMMIT") > notes.md
+          gh release create "$VERSION" give/Granadad-windows.zip give/Granadad-android.apk \
+            --target "$GITHUB_SHA" --title "Build $VERSION" --notes-file notes.md --prerelease

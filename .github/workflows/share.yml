@@ -1,0 +1,53 @@
+# Takes a build that's already on the Releases page and makes it the one everybody gets: friends off the link,
+# and anybody on Obtainium. Nothing's built again, so what you tried is what they get.
+#
+# On GitHub: Actions > Share a build > Run workflow. Give it a name and leave the other box empty for the newest.
+name: Share a build
+
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: "What to call it, like: The Hanged"
+        required: true
+      build:
+        description: "Which build, like 2026.12.22.14. Empty for the newest"
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  share:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NAME: ${{ inputs.name }}
+      BUILD: ${{ inputs.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1      # the game's own history, for what's new
+        with:
+          repository: Liefwarrior/FlameOfMercolas
+          ref: main
+          ssh-key: ${{ secrets.GAME_KEY }}
+          persist-credentials: false
+          path: game
+          sparse-checkout: scripts
+          filter: blob:none
+          fetch-depth: 0
+      - run: |
+          if [ -z "$BUILD" ]; then BUILD=$(gh release list --limit 30 --json tagName,isPrerelease --jq '[.[] | select(.isPrerelease)][0].tagName // empty'); fi
+          if [ -z "$BUILD" ]; then echo "::error::There's no build waiting to be shared."; exit 1; fi
+          files=$(gh release view "$BUILD" --json assets --jq '[.assets[].name] | sort | join(" ")')
+          if [ "$files" != "Granadad-android.apk Granadad-windows.zip" ]; then echo "::error::$BUILD hasn't got both files on it ($files)."; exit 1; fi
+          # what's new is everything since the last one that was shared, not since the last build
+          last=$(gh release list --limit 100 --json tagName,isPrerelease --jq '[.[] | select(.isPrerelease | not)][0].tagName // empty')
+          said() { [ -z "$1" ] || git show "$1:build.txt" | awk '/^commit /{print $2}'; }      # a build's commit over there
+          (cd game && bash scripts/ci/notes.sh "$(said "$last")" "$(said "$BUILD")") > notes.md
+          gh release edit "$BUILD" --title "$NAME ($BUILD)" --notes-file notes.md --prerelease=false --latest
+          echo "$NAME is up: https://github.com/$GITHUB_REPOSITORY/releases/latest" >> "$GITHUB_STEP_SUMMARY"
