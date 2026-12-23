@@ -270,7 +270,7 @@ jobs:
           path: give
       - name: Put it on the Releases page
         run: |
-          last=$(gh release list --limit 1 --json tagName --jq '.[0].tagName // empty')
+          last=$(gh release list --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName // empty')
           from=$([ -z "$last" ] || git show "$last:build.txt" | awk '/^commit /{print $2}')
           (cd game && bash scripts/ci/notes.sh "$from" "$COMMIT") > notes.md
           gh release create "$VERSION" give/Granadad-windows.zip give/Granadad-android.apk \
