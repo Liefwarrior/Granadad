@@ -1,4 +1,5 @@
-# Builds Granadad and puts it on this repo's Releases page: a zip for Windows and an apk for Android.
+# Builds Granadad and puts it on this repo's Releases page: a setup for Windows, one for a Steam Deck, and an
+# apk for Android.
 #
 # The game's code isn't here. When something's merged over there, it writes which commit to build into build.txt
 # and pushes it, and that's what starts this. A build goes up as a pre-release, so nobody's phone hears about it.
@@ -61,7 +62,7 @@ jobs:
     defaults: {run: {working-directory: game}}
     strategy:
       matrix:
-        for: [phone, linux]      # linux is only so the build can be started and asked if it's all there
+        for: [phone, linux]      # linux is a Steam Deck's, and it's so the build can be started and asked if it's all there
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -120,7 +121,6 @@ jobs:
             godot
             content
             scripts
-            docs/release
       - id: art
         run: echo "at=$(git ls-tree HEAD godot/licensed | awk '{print $3}')" >> "$GITHUB_OUTPUT"
       - name: Get the art
@@ -162,6 +162,11 @@ jobs:
           if grep -nE "SCRIPT ERROR|hasn't the ward in it" out/run.log; then exit 1; fi
           grep -qE "^crowd: [0-9]+ of the ward's" out/run.log
 
+      - name: Steam Deck
+        run: |
+          bash scripts/ci/check-pack.sh out/linux/Granadad.pck
+          bash scripts/ci/deck/make.sh out/linux godot/art/launcher/steam "$VERSION" out/give/Granadad-SteamDeck
+
       - name: Windows
         run: |
           mkdir -p out/windows/Granadad out/give && "$GODOT_BIN" --headless --path out/stage --export-release "Windows Desktop" "$PWD/out/windows/Granadad/Granadad.exe"
@@ -169,8 +174,9 @@ jobs:
           ls -l out/windows/Granadad
           test -f out/windows/Granadad/Granadad.pck && test -f out/windows/Granadad/granadad_sim.dll
           bash scripts/ci/check-pack.sh out/windows/Granadad/Granadad.pck
-          cp docs/release/READ-ME-FIRST.txt out/windows/Granadad/
-          (cd out/windows && zip -qr ../give/Granadad-windows.zip Granadad)
+          cp godot/art/launcher/granadad.ico out/windows/Granadad/
+          sudo apt-get update -qq && sudo apt-get install -yqq nsis > /dev/null
+          makensis -V2 "-DVERSION=$VERSION" "-DFROM=$PWD/out/windows/Granadad" "-DOUT=$PWD/out/give" scripts/ci/setup.nsi
 
       - name: Android
         env:
@@ -193,7 +199,7 @@ jobs:
           compression-level: 0
           if-no-files-found: error
 
-  windows:      # the zip's made on Linux, so it's started on a real one before anybody's handed it
+  windows:      # the setup's made on Linux, so it's put on a real one, started, updated and taken off again before anybody's handed it
     needs: [ready, game]
     runs-on: windows-2025
     timeout-minutes: 15
@@ -202,12 +208,43 @@ jobs:
         with:
           name: Granadad-${{ needs.ready.outputs.version }}
           path: give
-      - name: Unzip it and see if it starts
-        shell: bash
-        run: |
-          /c/Windows/System32/tar.exe -xf give/Granadad-windows.zip && cd Granadad && ls -l      # no unzip on there, and Windows has its own
-          ./Granadad.exe --headless -- --check-build > ../said.txt 2>&1 || (cat ../said.txt; exit 1)
-          cat ../said.txt && grep -q "build: ok" ../said.txt
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Liefwarrior/FlameOfMercolas
+          ref: ${{ needs.ready.outputs.commit }}
+          ssh-key: ${{ secrets.GAME_KEY }}
+          persist-credentials: false
+          path: game
+          sparse-checkout: |
+            scripts
+      - name: Put it on, start it, update it, take it off
+        shell: pwsh
+        run: ./game/scripts/ci/try-setup.ps1 give/Granadad-Setup.exe "${{ needs.ready.outputs.version }}"
+
+  deck:      # put it on Valve's own SteamOS and on both kinds of Bazzite, with a pretend Steam. They're big and they're somebody else's servers, so a release doesn't wait for it: look for the tick
+    needs: [ready, game]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        on: [steamos, bazzite-deck, bazzite-deck-gnome]
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Granadad-${{ needs.ready.outputs.version }}
+          path: give
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Liefwarrior/FlameOfMercolas
+          ref: ${{ needs.ready.outputs.commit }}
+          ssh-key: ${{ secrets.GAME_KEY }}
+          persist-credentials: false
+          path: game
+          sparse-checkout: |
+            scripts
+      - name: Put it on, start it, update it, cut it off, take it off
+        run: bash game/scripts/ci/deck/try.sh ${{ matrix.on }} give/Granadad-SteamDeck "${{ needs.ready.outputs.version }}"
 
   phone:      # put the real apk on an Android emulator and see if it comes up. It's slow, so a release doesn't wait for it: look for the tick
     needs: [ready, game]
@@ -273,11 +310,11 @@ jobs:
           last=$(gh release list --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName // empty')
           from=$([ -z "$last" ] || git show "$last:build.txt" | awk '/^commit /{print $2}')
           (cd game && bash scripts/ci/notes.sh "$from" "$COMMIT") > notes.md
-          gh release create "$VERSION" give/Granadad-windows.zip give/Granadad-android.apk \
+          gh release create "$VERSION" give/Granadad-Setup.exe give/Granadad-SteamDeck give/Granadad-android.apk \
             --target "$GITHUB_SHA" --title "Build $VERSION" --notes-file notes.md --prerelease
 
   tidy:      # anybody who's signed in can get at what the jobs hand each other, so it goes the minute they're done with it
-    needs: [sim, game, windows, phone, release]
+    needs: [sim, game, windows, deck, phone, release]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

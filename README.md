@@ -4,7 +4,7 @@
 
 **A first-person investigation game set on the docks of Granadad, the capital of Trojia.**
 
-**[Get it here](#get-it).** It runs on a Windows PC, and on an Android handheld like the AYN Thor.
+**[Get it here](#get-it).** It runs on a Windows PC, on a Steam Deck, and on an Android handheld like the AYN Thor.
 
 ![The title screen, with morning coming up on the Tarwalk](pictures/title.jpg)
 
@@ -80,12 +80,29 @@ there, the first one isn't out yet.
 
 ### On a Windows PC
 
-1. Get `Granadad-windows.zip`.
-2. Right-click it, pick Extract All, and open the folder it makes.
-3. Run `Granadad`. If Windows says it doesn't know the app, click More info and then Run anyway.
+1. Get `Granadad-Setup.exe` and run it. If Windows says it doesn't know the app, click More info and then Run anyway.
+2. Granadad's in your Start menu.
 
-You can play with a mouse and keyboard or with a controller. Your saves aren't kept in that folder, so when there's
-a new one you can delete the old folder and carry on where you were.
+You can play with a mouse and keyboard or with a controller.
+
+To get a newer version, pick **Update** on the main menu. It only looks when you ask it to. Your saves stay where they are,
+and you can uninstall the game in Windows' settings like anything else.
+
+### On a Steam Deck, or anything else with SteamOS or Bazzite
+
+1. Hold the power button and pick Switch to Desktop.
+2. Open this page in the browser there, and get `Granadad-SteamDeck` off the Releases page.
+3. In the browser's list of downloads, press the folder next to it. Double-click the file, then press Launch, Continue
+   and Install.
+
+Steam closes and opens again, and Granadad's in your library. From then on you can play it in Game Mode like anything else.
+It doesn't need a password.
+
+If it's Bazzite with the GNOME desktop, right-click the file first, open Properties, and turn on the switch that lets it run
+as a program.
+
+To get a newer version, pick **Update** on the main menu, the same as on a PC. To take it off, go to Desktop Mode, find Granadad
+in the app menu, right-click it and pick Uninstall. Your saves are kept.
 
 ### On an AYN Thor, or another Android handheld
 
@@ -115,7 +132,7 @@ casebook, and whatever people are saying to you. You can tap it or use the butto
 - The Docks are the only part of the city so far. You can play them from making a character to an ending and the
   credits.
 - The dialogue's still being rewritten.
-- It's been tried on an Android emulator with two screens, but not on a real Thor yet.
+- The Steam Deck version's been put on SteamOS and Bazzite and started there, but nobody's played it on a real Deck yet.
 
 If something's broken, or somebody says something that makes no sense, [tell me about it](https://github.com/Liefwarrior/Granadad/issues).
 Say what you were doing, and which version you've got. That's the number on the release, like 2026.12.22.14.

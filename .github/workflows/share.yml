@@ -44,7 +44,7 @@ jobs:
           if [ -z "$BUILD" ]; then BUILD=$(gh release list --exclude-drafts --limit 30 --json tagName,isPrerelease --jq '[.[] | select(.isPrerelease)][0].tagName // empty'); fi
           if [ -z "$BUILD" ]; then echo "::error::There's no build waiting to be shared."; exit 1; fi
           files=$(gh release view "$BUILD" --json assets --jq '[.assets[].name] | sort | join(" ")')
-          if [ "$files" != "Granadad-android.apk Granadad-windows.zip" ]; then echo "::error::$BUILD hasn't got both files on it ($files)."; exit 1; fi
+          if [ "$files" != "Granadad-Setup.exe Granadad-SteamDeck Granadad-android.apk" ]; then echo "::error::$BUILD hasn't got all three files on it ($files)."; exit 1; fi
           # what's new is everything since the last one that was shared, not since the last build
           last=$(gh release list --exclude-drafts --limit 100 --json tagName,isPrerelease --jq '[.[] | select(.isPrerelease | not)][0].tagName // empty')
           said() { [ -z "$1" ] || git show "$1:build.txt" | awk '/^commit /{print $2}'; }      # a build's commit over there
