@@ -66,7 +66,10 @@ children.
 - **Work.** Take a contract, fish off the piers, or serve an eviction for a priest. You can take that last one and
   then decide not to do it.
 - **Live there.** Lease a house with a bed, a coffer and a door you can bar. Fall far enough behind on the rent and
-  you'll be locked out.
+  you'll be locked out. When somebody's locked up and can't pay their rent, their house is auctioned the next
+  morning and you can bid on it. The same can happen to yours.
+- **Go up on the roofs.** There are people living on top of the buildings, with huts and a garden and a bridge that
+  goes over a whole street. You can climb up there or take the stairs, and you can rent a hut off them.
 
 There are no levels. You get better at a thing by doing it.
 
