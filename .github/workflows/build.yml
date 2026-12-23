@@ -2,9 +2,9 @@
 # apk for Android.
 #
 # The game's code isn't here. When something's merged over there, it writes which commit to build into build.txt
-# and pushes it, and that's what starts this. A build goes up as a pre-release, so nobody's phone hears about it.
-# share.yml turns one into the release everybody gets. The same thing on the branch called try builds the lot and
-# releases nothing.
+# and pushes it, and that's what starts this. When it's been tried on everything it's for, it goes up as the latest:
+# that's what Update in the game and Obtainium look at, so there's nothing else to press. If any of it fails, nobody
+# gets it. The same thing on the branch called try builds the lot and releases nothing.
 #
 # This page and its logs are public. So the bought art is never cached or left lying about: it's only ever built in.
 name: Build the game
@@ -246,7 +246,7 @@ jobs:
       - name: Put it on, start it, update it, cut it off, take it off
         run: bash game/scripts/ci/deck/try.sh ${{ matrix.on }} give/Granadad-SteamDeck "${{ needs.ready.outputs.version }}"
 
-  phone:      # put the real apk on an Android emulator and see if it comes up. It's slow, so a release doesn't wait for it: look for the tick
+  phone:      # put the real apk on an Android emulator and see if it comes up
     needs: [ready, game]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -277,7 +277,7 @@ jobs:
           retention-days: 3
 
   release:
-    needs: [ready, game, windows]
+    needs: [ready, game, windows, deck, phone]      # everybody gets it, so it's been started on all of them first
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -311,7 +311,7 @@ jobs:
           from=$([ -z "$last" ] || git show "$last:build.txt" | awk '/^commit /{print $2}')
           (cd game && bash scripts/ci/notes.sh "$from" "$COMMIT") > notes.md
           gh release create "$VERSION" give/Granadad-Setup.exe give/Granadad-SteamDeck give/Granadad-android.apk \
-            --target "$GITHUB_SHA" --title "Build $VERSION" --notes-file notes.md --prerelease
+            --target "$GITHUB_SHA" --title "Build $VERSION" --notes-file notes.md --latest
 
   tidy:      # anybody who's signed in can get at what the jobs hand each other, so it goes the minute they're done with it
     needs: [sim, game, windows, deck, phone, release]
