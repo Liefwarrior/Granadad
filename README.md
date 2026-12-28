@@ -6,6 +6,7 @@
 
 It's on Windows, Steam Deck, and Android handhelds like the AYN Thor. **[Download it here](#download).**
 
+[![Join the Discord](https://img.shields.io/badge/Join_the_Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/EdTQFUdGwn)
 [![Buy me a coffee](https://img.shields.io/badge/Buy_me_a_coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://www.buymeacoffee.com/liefwarrior)
 
 ![The title screen, a ship at the quay at dusk with the palace lit up behind it](pictures/title.jpg)
@@ -136,7 +137,8 @@ touch or buttons.
 - The dialogue's still getting rewritten.
 - Nobody's played it on a real Steam Deck yet. It's only been installed and started on SteamOS and Bazzite.
 
-If you find a bug or somebody says something that makes no sense, [let me know](https://github.com/Liefwarrior/Granadad/issues).
+If you find a bug or somebody says something that makes no sense, let me know on
+[Discord](https://discord.gg/EdTQFUdGwn) or on the [Issues page](https://github.com/Liefwarrior/Granadad/issues).
 Tell me what you were doing and which release you're on. It's a number like 2026.12.22.14.
 
 ## The book
