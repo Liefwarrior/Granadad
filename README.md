@@ -6,13 +6,33 @@
 
 **[Get it here](#get-it).** It runs on a Windows PC, on a Steam Deck, and on an Android handheld like the AYN Thor.
 
-![The title screen, with morning coming up on the Tarwalk](pictures/title.jpg)
+![The title screen, a ship at the quay at dusk with the palace lit up behind it](pictures/title.jpg)
 
 <table>
   <tr>
     <td width="50%">
-      <img src="pictures/tarwalk.jpg" alt="The harbor from a rowboat, with sails, a row of houses and the towers of the inner city behind">
-      <br><sub>Coming in by boat.</sub>
+      <img src="pictures/boat.jpg" alt="A man rowing you into the harbor at dusk, with sails, rows of houses and a lit palace behind him">
+      <br><sub>How it starts. The waterman rows you in.</sub>
+    </td>
+    <td width="50%">
+      <img src="pictures/roofs.jpg" alt="A gatehouse hung with banners and a domed palace over it, seen from up on the roofs">
+      <br><sub>The gate and the palace, from the bridge on the roofs.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="pictures/rise.jpg" alt="A cobbled street at dusk with a wooden bridge over it and a lit dome behind">
+      <br><sub>Saltgate Rise at dusk.</sub>
+    </td>
+    <td width="50%">
+      <img src="pictures/market.jpg" alt="A long covered market by the water, with stalls under it">
+      <br><sub>The market at the Dawnstalls.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="pictures/storm.jpg" alt="Rain coming down on the Tarwalk at night, lit up by lightning">
+      <br><sub>A storm on the Tarwalk.</sub>
     </td>
     <td width="50%">
       <img src="pictures/venn.jpg" alt="Master Venn, landlord of the Gilded Gull, talking about the body">
@@ -21,17 +41,17 @@
   </tr>
   <tr>
     <td width="50%">
-      <img src="pictures/mission.jpg" alt="The Mission of the Flame at night, a torch by the door">
-      <br><sub>The Mission of the Flame, 21:00.</sub>
+      <img src="pictures/dice.jpg" alt="Two people across a barrel from you, each with a cup of dice">
+      <br><sub>Dice, for coppers.</sub>
     </td>
     <td width="50%">
-      <img src="pictures/pitchfield.jpg" alt="People stood round the pitch kettles by the water, a watchman walking past">
-      <br><sub>The Pitchfield, 18:00.</sub>
+      <img src="pictures/race.jpg" alt="A runner in a green jacket ahead of you on a rooftop bridge, over a plaza with a fountain">
+      <br><sub>Racing the runner over the roofs.</sub>
     </td>
   </tr>
   <tr>
     <td width="50%">
-      <img src="pictures/pack.jpg" alt="The pack, a grid of squares with a cutlass, a lantern, bread and rope in it">
+      <img src="pictures/pack.jpg" alt="The pack, a grid of squares with weapons, a lantern, food and tools in it">
       <br><sub>Your pack.</sub>
     </td>
     <td width="50%">
@@ -65,18 +85,25 @@ children.
   stand trial. It can end seven ways, from a fine up to the rope.
 - **Work.** Take a contract, fish off the piers, or serve an eviction for a priest. You can take that last one and
   then decide not to do it.
+- **Play dice.** People play at barrels around the Docks, and they'll deal you in for a few coppers. Everybody has
+  something they do with their hands when they're lying, so watch them. You can cheat too, if they don't see you.
 - **Live there.** Lease a house with a bed, a coffer and a door you can bar. Fall far enough behind on the rent and
   you'll be locked out. When somebody's locked up and can't pay their rent, their house is auctioned the next
   morning and you can bid on it. The same can happen to yours.
 - **Go up on the roofs.** There are people living on top of the buildings, with huts and a garden and a bridge that
-  goes over a whole street. You can climb up there or take the stairs, and you can rent a hut off them.
+  goes over a whole street. You can climb up there or take the stairs, and you can rent a hut off them. There's a
+  runner up there who'll race you for coin.
+- **Watch the weather.** It gets foggy and windy, and it rains. Nobody can hear you as well in the rain, so it's a good
+  night for a burglary. There's a notice board that says what the weather's going to do, and what's happened on the Docks
+  lately.
+- **Take a picture.** It's on the pause menu. Everything stops, and you can fly around in it and change how it looks.
+  If you're outdoors you can change the hour and the weather too.
 
 There are no levels. You get better at a thing by doing it.
 
 ## Get it
 
-Everything's on the **[Releases page](https://github.com/Liefwarrior/Granadad/releases/latest)**. If there's nothing on
-there, the first one isn't out yet.
+Everything's on the **[Releases page](https://github.com/Liefwarrior/Granadad/releases/latest)**.
 
 ### On a Windows PC
 
