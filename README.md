@@ -66,8 +66,8 @@ It's on Windows, Steam Deck, and Android handhelds like the AYN Thor. **[Downloa
 
 ## The game
 
-You walk around, talk to people, read stuff, and follow leads. Your leads go in a casebook and get a marker so you know
-where to go next. There are about 600 people on the Docks, and they eat, sleep, and go to work on their own.
+You walk around, talk to people, read stuff, and follow leads. Your leads go in a casebook that says where to go next.
+There are about 600 people on the Docks, and they eat, sleep, and go to work on their own.
 
 It's not for kids. There's a murder, and some of the bodies you find are children.
 
