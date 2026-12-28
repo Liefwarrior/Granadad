@@ -6,6 +6,8 @@
 
 It's on Windows, Steam Deck, and Android handhelds like the AYN Thor. **[Download it here](#download).**
 
+[![Buy me a coffee](https://img.shields.io/badge/Buy_me_a_coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://www.buymeacoffee.com/liefwarrior)
+
 ![The title screen, a ship at the quay at dusk with the palace lit up behind it](pictures/title.jpg)
 
 <table>
@@ -147,6 +149,8 @@ Granadad's at the bottom left.
 </p>
 
 ## Credits
+
+If you like the game, you can [buy me a coffee](https://www.buymeacoffee.com/liefwarrior).
 
 *Granadad: The Darkstreets* and *Lord of Trojia* are by [Liefwarrior](https://github.com/Liefwarrior). The game's made in
 [Godot](https://godotengine.org/).
