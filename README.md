@@ -73,13 +73,16 @@ It's not for kids. There's a murder, and some of the bodies you find are childre
 
 Stuff you can do:
 
+- Pick a class, or make your own.
 - Ask anybody about people, places, or their job.
 - Fight. Some enemies have names, and if one of those beats you he takes a quarter of your money and gets promoted.
 - Learn magic. You start with a healing spell, a priest can teach you more, and later on you can make your own.
-- Sneak, pick pockets, and pick locks. If the Watch catches you, you go on trial, and they can hang you for it.
-- Take jobs, or go fishing.
+- Sneak, pick pockets, and pick locks. Other people will try to pick yours. If the Watch catches you, you go on trial, and they can hang you for it.
+- Take jobs, or go fishing. If you stick with the same trade it pays better.
+- Join the dockhands' guild. It has nine quests so far.
 - Play dice for money. You can cheat.
-- Rent a house, or bid on one at an auction. If you get too far behind on rent you're locked out.
+- Rent a house, buy one, or bid on one at an auction. You can let the ones you own to other people.
+- Go to the evening auctions. If the Watch takes something off you, that's where it ends up.
 - Climb up on the roofs. People live up there, and one of them will race you for money.
 - Wait for rain if you're robbing somebody. They can't hear you as well.
 - Take pictures. There's a photo mode in the pause menu.
@@ -135,7 +138,8 @@ touch or buttons.
 
 - The Docks are the only part of the city so far. You can play from making a character all the way to the credits.
 - The dialogue's still getting rewritten.
-- Nobody's played it on a real Steam Deck yet. It's only been installed and started on SteamOS and Bazzite.
+- It's only had one long sitting on a real Steam Deck. On Bazzite it's only been installed and started.
+- Most of the newest stuff hasn't been tried with a controller yet.
 
 If you find a bug or somebody says something that makes no sense, let me know on
 [Discord](https://discord.gg/EdTQFUdGwn) or on the [Issues page](https://github.com/Liefwarrior/Granadad/issues).

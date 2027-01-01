@@ -100,9 +100,28 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  game:
+  newest:      # getting the art comes out of a monthly allowance, so if something newer's been merged by now, leave it to that one
     needs: [ready, sim]
-    if: needs.ready.outputs.keys == 'yes'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.look.outputs.go }}
+    steps:
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRY: ${{ github.run_attempt }}
+        run: |
+          said() { gh api "repos/$GITHUB_REPOSITORY/contents/build.txt?ref=$1" -H "Accept: application/vnd.github.raw+json"; }
+          go=yes
+          if [ "$TRY" = 1 ] && mine=$(said "$GITHUB_SHA") && last=$(said "$GITHUB_REF_NAME") && [ -n "$last" ] && [ "$mine" != "$last" ]; then
+            go=no; echo "::notice::Not building this one: there's a newer one waiting, and it's got all of this in it."
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"      # pressed again by hand, or it couldn't find out: build it
+
+  game:
+    needs: [ready, sim, newest]
+    if: needs.ready.outputs.keys == 'yes' && needs.newest.outputs.go == 'yes'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     defaults: {run: {working-directory: game}}
