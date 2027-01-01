@@ -168,4 +168,9 @@ Some sound effects are from the "Fantasy Sound Effects Library" by Little Robot 
 [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/). They were converted to Ogg and had their volume evened out, and one
 was cut into a loop.
 
+The men's voices are from [Universal Spurts](https://opengameart.org/content/voice-pack%E2%94%82universal-spurts) by Alba MacKenna,
+used under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/). They were trimmed and made deeper. The women's are by
+[cicifyre](https://opengameart.org/content/voice-clip-packs-for-visual-novels-and-rpgs), and one word is by TiberiusReilly on
+Wikimedia Commons.
+
 The source code isn't on here, just the downloads.
